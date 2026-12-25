@@ -3,6 +3,7 @@
  * - HTML5 FUN embeded 用的載入工具
  * - update 2022.11.06 21:21:00 
  * - update 2025.03.06 14:35:00
+ * - update 2026.12.25 13:33:00
  * 
  * @author gsyan 顏國雄
  * @see <a href="https://gsyan888.blogspot.com/" target="_blank">https://gsyan888.blogspot.com/</a>
@@ -33,7 +34,6 @@ var moduleScripts = {
     src:"https://gsyan888.github.io/html5_fun/html5_baseball/baseball.js",
     name:"王牌投手"
   },  
- 
   bubble:{
     src:"https://gsyan888.github.io/html5_fun/html5_bubble/bubble.js",
     name:"戳泡泡Bubble"
@@ -135,7 +135,6 @@ var moduleScripts = {
   },
 };
 
-
 //取得網址中的某一個參數, 名稱不分大小寫, 內容已編碼過的
 getUrlParam = function( name ){
 	name = name.replace(/[\[]/,"\\\[").replace(/[\]]/,"\\\]");  
@@ -144,12 +143,13 @@ getUrlParam = function( name ){
 	var results = regex.exec( window.location.href ); 
 	if( results == null )    return "";  
 	else    return results[1];
-}
+};
 
 var customStyle = null;
+var injectionScript = document.getElementById('injectionJS');
 
 //取得HTML5 FUN embed 模組名稱參數
-var moduleName = document.getElementById('injectionJS').getAttribute('moduleName');
+var moduleName = injectionScript ? injectionScript.getAttribute('moduleName') : null;
 
 if(typeof(moduleName)!='undefined' && moduleName!=null) {	
   //本機偵錯用，將程式路徑改為 ../XXX/html5_XXX/XXX.js
@@ -164,9 +164,7 @@ if(typeof(moduleName)!='undefined' && moduleName!=null) {
 
   //取得HTML5 FUN 程式的網址
   if(moduleScripts[moduleName]) {
-	
 	HTML5FunScript = moduleScripts[moduleName].src;
-	
 	if(typeof(moduleScripts[moduleName].style)!='undefined' && moduleScripts[moduleName].style!=null) {
 		customStyle = moduleScripts[moduleName].style;
 	}
@@ -174,8 +172,9 @@ if(typeof(moduleName)!='undefined' && moduleName!=null) {
 	HTML5FunScript = null;
   }
 }
+
 //是否自動進入遊戲的參數
-var autoStart = document.getElementById('injectionJS').getAttribute('autoStart');
+var autoStart = injectionScript ? injectionScript.getAttribute('autoStart') : null;
 if(typeof(autoStart)!='boolean') {
   if(typeof(autoStart)=='string') {
 	 autoStart = autoStart.toLowerCase();	 
@@ -195,13 +194,14 @@ if(autoStartURI!='') {
 }
 
 //取得背景顏色的參數
-var wrapperBackground = document.getElementById('injectionJS').getAttribute('background');
+var wrapperBackground = injectionScript ? injectionScript.getAttribute('background') : null;
 if(typeof(wrapperBackground)=='undefined' || wrapperBackground==null) {
 	//wrapperBackground = '#F8F9F9';
 	wrapperBackground = '#ffffff';
 }
-//取得額外 style 自串的參數
-var wrapperStyle = document.getElementById('injectionJS').getAttribute('style');
+
+//取得額外 style 字串的參數
+var wrapperStyle = injectionScript ? injectionScript.getAttribute('style') : null;
 if(typeof(wrapperStyle)=='undefined' || wrapperStyle==null) {
   if(typeof(customStyle)!='undefined' && customStyle!=null) {
 	wrapperStyle = customStyle;
@@ -210,7 +210,6 @@ if(typeof(wrapperStyle)=='undefined' || wrapperStyle==null) {
   }
 }
 
-//
 /**
 * 載外部的 .js , 並執行 callback 的指令
 * @private
@@ -226,20 +225,24 @@ loadExternalScript = function(scriptSrc, callback)  {
   scriptToAdd.onload = scriptToAdd.onreadystatechange = function() {
 	 if (!scriptToAdd.readyState || scriptToAdd.readyState === "loaded" || scriptToAdd.readyState === "complete") {
 		scriptToAdd.onload = scriptToAdd.onreadystatechange = null;
-		document.getElementsByTagName('head')[0].removeChild(scriptToAdd);	//將變數載入後移除 script
+		if(scriptToAdd.parentNode) {
+			scriptToAdd.parentNode.removeChild(scriptToAdd);	//將變數載入後移除 script
+		}
 		if( typeof callback == 'function' ) {
 		   callback(true);	//執行指定的函數
 		}
-	 };
+	 }
   };
   //無法載入時, 將設定用預設值
   scriptToAdd.onerror = function() {
 	 scriptToAdd.onerror = null;	//將事件移除
-	 //document.getElementsByTagName('head')[0].removeChild(scriptToAdd);	//移除 script
+	 if(scriptToAdd.parentNode) {
+		scriptToAdd.parentNode.removeChild(scriptToAdd);	//移除 script
+	 }
 	 if( typeof callback == 'function' ) {
 		callback(false);	//執行指定的函數
 	 }
-  }
+  };
   //在 head 的最前頭加上前述的 scriptElement
   var docHead = document.getElementsByTagName("head")[0];
   docHead.insertBefore(scriptToAdd, docHead.firstChild);
@@ -247,13 +250,15 @@ loadExternalScript = function(scriptSrc, callback)  {
 
 set__scale=function(s){
   for(var i=3; i<=30; i++) {
-    try{document.querySelector('#aswift_'+i).parentElement.parentElement.style.scale= s}catch(e){};
-  }
+    try{document.querySelector('#aswift_'+i).parentElement.parentElement.style.scale = s;}catch(e){}
 }
+};
 
 //載入的程序
 injection = function() {
-  try{if(typeof(set__scale)=='function')set__scale(0.001)}catch(e){};
+  //console.log('injection triggered, event:', window.event && window.event.type);
+  //console.trace();
+  try{if(typeof(set__scale)=='function')set__scale(0.001);}catch(e){}
   
   //讓 play button lost focus : 呼叫 blur(), 以免按空白鍵也觸發
   var elm = document.getElementById('playButton');
@@ -269,7 +274,7 @@ injection = function() {
 	window['injectionEnableTimeout'] = setTimeout(function(){delete window['injectionEnable']; console.log('duplication check end.');}, 1000);
   } else {
 	//清掉前一次的，重新計算時間
-	clearTimeout(injectionEnableTimeout);
+	clearTimeout(window['injectionEnableTimeout']);
 	window['injectionEnableTimeout'] = setTimeout(function(){delete window['injectionEnable']; console.log('duplication check end.');}, 1000);
 	console.log('duplicatly run , wait a moment.');
 	return;
@@ -277,7 +282,6 @@ injection = function() {
   
    //先將捲軸捲到最上方，以免無法進行按下的動作
   window.scrollTo(0,0);
-  //
   //新增的 div id
   const id = {HTML5FunWrapper:'HTML5FunWrapper', HTML5FunEmbeded:'HTML5FunEmbeded'};
 
@@ -296,8 +300,6 @@ injection = function() {
 	//HTML5FunWrapper.style.overflow = 'hidden';
 	//document.body.insertBefore(HTML5FunWrapper, document.body.firstChild);
 	document.body.appendChild(HTML5FunWrapper);
-	//
-	//
 	if(!document.getElementById(id.HTML5FunEmbeded)) {
 	  HTML5FunEmbeded = document.createElement("div");
 	  HTML5FunEmbeded.id = id.HTML5FunEmbeded;
@@ -313,23 +315,24 @@ injection = function() {
 			console.log('HTML5FunScript load success');
 			gameStart();
 		}
-		//lotto.start();
 	  } else {
 	    //恢復捲軸的功能
 		window.onscroll=null;
 		var timeCount = 3;
 		var msg = '載入失敗';
+		if(HTML5FunEmbeded) {
 		HTML5FunEmbeded.style.color = 'red';
-		HTML5FunEmbeded.innerHTML = '<h1>'+msg+'<h1>'+timeCount;
+			HTML5FunEmbeded.innerHTML = '<h1>'+msg+'</h1>'+timeCount;
+		}
 		var intervalID = setInterval(function() {
-		  if(timeCount<=0) {
+		  if(timeCount<=0 || !HTML5FunEmbeded) {
 		    clearInterval(intervalID);
-			HTML5FunEmbeded.remove();
-			HTML5FunWrapper.remove();
+			if(HTML5FunEmbeded) HTML5FunEmbeded.remove();
+			if(HTML5FunWrapper) HTML5FunWrapper.remove();
 			HTML5FunEmbeded = null;
 			HTML5FunWrapper = null;
 		  } else {
-			HTML5FunEmbeded.innerHTML = '<h1>'+msg+'<h1>'+(timeCount-1);
+			HTML5FunEmbeded.innerHTML = '<h1>'+msg+'</h1>'+(timeCount-1);
 		  }
 		  timeCount--;
 		},1000);
@@ -339,18 +342,9 @@ injection = function() {
 	console.log('restart');
 	gameStart(true);
   }
-	//  else {
-	//  	var el = document.getElementsByClassName('lime-director')[0];
-	//	var elClone = document.getElementsByClassName('lime-director')[1];
-	//	el.parentNode.replaceChild(elClone, el);
-	//	console.log('number of lime-director total : '+document.getElementsByClassName('lime-director').length);
-	//  }
 };
+
 gameStart = function() {
-  //
-  //HTML5FunEmbeded = document.getElementById("HTML5FunEmbeded");
-  //removeChild(HTML5FunEmbeded);
-  //
   //啟動遊戲
   if(typeof(window[moduleName])!='undefined' && typeof(window[moduleName].start)=='function') {
     //先將捲軸捲到最上方，以免無法進行按下的動作
@@ -361,37 +355,38 @@ gameStart = function() {
 	document.body.style.overflow = 'hidden';
 	//執行 xxx.start
 	window[moduleName].start();
-	//
 	//右上角加一個關閉的按鈕
 	HTML5FunEmbeded = document.getElementById("HTML5FunEmbeded");
-	var closeBtn = document.createElement('div')
+	var closeBtn = document.createElement('div');
 	closeBtn.id = 'closeBtn';
 	closeBtn.setAttribute('style', 'position:absolute;top:0;right:0;z-index:9998;');
 	var style = 'float:right;font-size:1.5em;font-family: Garamond, "Apple Garamond"; display:inline-block;padding:0px 4px 0px 4px; background:#D5F5E3;opacity:0.5;';
 	closeBtn.innerHTML="<span id='close' ontouchstart='closeApp(event)' onmousedown='closeApp(event)' style='"+style+"'>&times;</span>";
-	HTML5FunEmbeded.firstChild.appendChild(closeBtn);
-	//
+	if(HTML5FunEmbeded) {
+		var container = HTML5FunEmbeded.firstChild || HTML5FunEmbeded;
+		container.appendChild(closeBtn);
+	}
 	//將遊戲放到最上層
 	HTML5FunWrapper = document.getElementById("HTML5FunWrapper");
 	if(typeof(HTML5FunWrapper)!='undefined' && HTML5FunWrapper!=null) {
-	  HTML5FunWrapper.style['z-index'] = 99999999;
+	  HTML5FunWrapper.style.zIndex = '99999999';
 	  HTML5FunWrapper.style.visibility = "visible";
 	}
   } else {	  
 	removeHTML5FunEmbeded();
 	console.log('程式執行失敗!');
   }
-}
-//
+};
+
 //關閉遊戲的畫面
 closeApp = function(e) {
   try {
     e.preventDefault();
-  } catch(error) {  };
+  } catch(error) {}
   //移除右上角的關閉按鈕
   try {
 	document.getElementById('closeBtn').remove();
-  } catch(error) {  };
+  } catch(error) {}
   //移除
   removeHTML5FunEmbeded();
   
@@ -400,15 +395,16 @@ closeApp = function(e) {
     callbackAfterClosed();
   }
   
-  try{if(typeof(set__scale)=='function')set__scale(1)}catch(e){};
-}
-//
+  try{if(typeof(set__scale)=='function')set__scale(1);}catch(e){}
+};
+
 //刪除指定元件內所有的 child nodes
 removeChild = function(node) {
+  if(!node) return;
   var last;
   while (last = node.lastChild) node.removeChild(last);
-}
-//
+};
+
 //刪除 HTML5 FUN 遊戲的元件
 //恢復網頁原有的功能
 removeHTML5FunEmbeded = function() {
@@ -426,35 +422,29 @@ removeHTML5FunEmbeded = function() {
   for(var i=nTotal-1; i>=0; i--) {
 	removeChild(document.getElementsByClassName('lime-director')[i]);
   }
-  //
   HTML5FunEmbeded = document.getElementById("HTML5FunEmbeded");
   try {
 	//移除 HTML5FunEmbeded 中的所有元件
 	removeChild(HTML5FunEmbeded);
-  } catch(error) {    };
+  } catch(error) {}
   HTML5FunWrapper = document.getElementById("HTML5FunWrapper");
   //remve all elements
   try {
 	removeChild(HTML5FunWrapper);
-  } catch(error) {  console.log(error);  };
+  } catch(error) { console.log(error); }
   try {  
     HTML5FunWrapper.remove();
-  } catch(error) {  console.log(error);  };
+  } catch(error) { console.log(error); }
   HTML5FunEmbeded = null;
   HTML5FunWrapper = null;
   console.log('remove all elements');
-  //try {
-  //	//隠藏HTML5FunWrapper
-  //  HTML5FunWrapper.style.visibility = "hidden";
-  //} catch(error) {    };
   //恢復捲軸的功能  
   window.onscroll=null;
   //重新顯示原有的內容
   document.body.style.overflow = 'visible';
-  //
-  try{if(typeof(set__scale)=='function')set__scale(1)}catch(e){};
-}
-//
+  try{if(typeof(set__scale)=='function')set__scale(1);}catch(e){}
+};
+
 //在畫面 playButton 新增一個 PLAY 的按鈕
 createPlayButton = function() {
   //先檢查模組是否存在	
@@ -475,27 +465,19 @@ createPlayButton = function() {
 	  document.body.appendChild(playButton);
 	}
   }
-  /*
-  playButton.innerHTML = `
-	<center>
-	<p>&nbsp;</p>
-	<p><button onclick="injection()" type="button">開始玩
-  `+moduleScripts[moduleName].name+'</button></p>';	
-  */
   playButton.innerHTML = `
 	<center>
 	<p>&nbsp;</p>
 	<p><button onclick="injection()" type="button" class="buttonPushable">
 	<span class="buttonFront">開始玩 HTML5 FUN 
   `+moduleScripts[moduleName].name+'</span></button></p></center>';	
-}
-//
+};
+
 appendButtonStyle = function() {
   if(document.getElementById("HTML5FUN-3D-BUTTON")) 
 	  return;
   var style= document.createElement("style");
   style.id = "HTML5FUN-3D-BUTTON";
-  //(document.head || document.documentElement).appendChild(style);
   document.body.appendChild(style);
   var rule=`
   /* 3D button */
@@ -522,23 +504,18 @@ appendButtonStyle = function() {
     word-break: revert;
     word-wrap: revert;
   }
-
   `;
   style.innerHTML = rule;
-}
-//
-//
+};
+
 //自動載入就執行 injection , 否則就新增一個 PLAY 按鈕
 appendButtonStyle();
 createPlayButton();
-//
+
 if(autoStart) {
   injection();
-} else {
-  //createPlayButton();
 }
 //
 //=======================================================
 //程式結束
-//======================================================= 
- 
+//=======================================================

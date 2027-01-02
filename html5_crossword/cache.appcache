@@ -1,13 +1,12 @@
 CACHE MANIFEST
 
-# Updated on: 2025.02.20 08:53:00
+# Updated on: 2027.01.02 22:54:00
 
 
 #----------以下為檔案清單------------
 crossword.js
 crossword_generator.js
 crossword_set.js
-stroke_parts_data.js
 
 NETWORK:
 *
